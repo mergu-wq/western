@@ -1,0 +1,16 @@
+# Installed by npm install
+node_modules/
+
+# Players' belongings, written by the server (holds their secret UUIDs)
+data/
+
+# Local backups
+backups/
+
+# Source models and sounds: the Mixamo licence forbids sharing the raw files.
+# They are packed into assets.bin by build-assets.js.
+assets/models/
+assets/sounds/
+
+# Local tool settings
+.claude/
