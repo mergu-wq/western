@@ -1,0 +1,2 @@
+models/revolver.gltf: "Revolver Game Asset", loafbrr, CC0 (public domain)
+https://opengameart.org/content/revolver-game-asset
