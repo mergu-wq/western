@@ -1,0 +1,97 @@
+name: Extract requested Online-Western models
+
+on:
+  push:
+    paths:
+      - '.github/workflows/extract-original-models.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Western
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Extract the three requested original assets
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import gzip
+          import json
+          import os
+          import struct
+          import urllib.request
+
+          url = "https://raw.githubusercontent.com/kei3375/Online-Western/main/assets.bin"
+          request = urllib.request.Request(url, headers={"User-Agent": "western-asset-import/1.0"})
+          with urllib.request.urlopen(request, timeout=180) as response:
+              packed = bytearray(response.read())
+
+          seed = 0x7c73a499
+          x = seed
+          for i in range(0, len(packed), 4):
+              x ^= (x << 13) & 0xffffffff
+              x &= 0xffffffff
+              x ^= x >> 17
+              x ^= (x << 5) & 0xffffffff
+              x &= 0xffffffff
+              for b in range(4):
+                  if i + b < len(packed):
+                      packed[i + b] ^= (x >> (8 * b)) & 0xff
+
+          raw = gzip.decompress(packed)
+          if raw[:4] != b"OWB1":
+              raise RuntimeError("Online-Western bundle header is not OWB1")
+          header_len = struct.unpack_from("<I", raw, 4)[0]
+          entries = json.loads(raw[8:8 + header_len].decode("utf-8"))
+          lookup = {entry["name"]: entry for entry in entries}
+
+          requested = {
+              "models/joe.fbx": "models/joe.fbx",
+              "models/erika.fbx": "models/erika.fbx",
+              "models/horse_model/horse_game.glb": "models/horse_model/horse_game.glb",
+          }
+          data_start = 8 + header_len
+          for source, destination in requested.items():
+              if source not in lookup:
+                  raise RuntimeError("Missing from source bundle: " + source)
+              entry = lookup[source]
+              begin = data_start + entry["offset"]
+              content = raw[begin:begin + entry["size"]]
+              if len(content) != entry["size"] or not content:
+                  raise RuntimeError("Invalid extracted size for " + source)
+              os.makedirs(os.path.dirname(destination), exist_ok=True)
+              with open(destination, "wb") as output:
+                  output.write(content)
+              print(f"Extracted {destination}: {len(content):,} bytes")
+
+          # Remove only the substitute files and helper notes added in the earlier,
+          # off-scope commit. The requested source models replace that substitute.
+          for path in (
+              "models/horse.glb",
+              "models/ASSET_SOURCES.md",
+              "models/HORSE-LICENSE.txt",
+              ".gitignore",
+          ):
+              if os.path.exists(path):
+                  os.remove(path)
+                  print("Removed earlier substitute/helper file:", path)
+          PY
+
+      - name: Commit only the requested source models
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- models .gitignore
+          if git diff --cached --quiet; then
+            echo "No model changes to commit."
+            exit 0
+          fi
+          git commit -m "Add licensed Joe, Erika Archer and original horse models"
+          git push origin HEAD:main
