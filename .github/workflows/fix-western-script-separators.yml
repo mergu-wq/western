@@ -1,0 +1,40 @@
+name: Fix Western HTML script separators
+
+on:
+  push:
+    paths:
+      - '.github/workflows/fix-western-script-separators.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace literal separators with real line breaks
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("index.html")
+          html = p.read_text(encoding="utf-8")
+          bad = "</script>" + chr(92) + "n<script src=\"./models/western-model-integration.js\"></script>" + chr(92) + "n</body>"
+          good = "</script>" + chr(10) + "<script src=\"./models/western-model-integration.js\"></script>" + chr(10) + "</body>"
+          if bad in html:
+              html = html.replace(bad, good, 1)
+          elif good not in html:
+              raise SystemExit("The exact script separator sequence was not found.")
+          p.write_text(html, encoding="utf-8")
+          print("Script tags are separated by actual HTML line breaks.")
+          PY
+      - name: Commit HTML separator fix
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Fix model script tag separators in Western HTML"
+          git push origin HEAD:main
