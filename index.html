@@ -1617,7 +1617,7 @@ function horoz(p,x,z,rot,y){
    Horse: existing animated source GLB. */
 const FARM_ANIMAL_GLB_URL = {
   // Horse remains sourced from the existing asset collection. Cow and chicken are embedded locally.
-  horse: 'https://vinish-characters.pages.dev/premium-farm-animals-and-pets/bay-horse.glb'
+  horse: './models/horse_model/horse_game.glb'
 };
 const farmAnimalActors=[];
 const farmGLTFLoader=new T.GLTFLoader();
@@ -1816,7 +1816,7 @@ function farmLoadAnimal(parent,x,z,rotation,y,kind){
     // Models use +Y up. Rotate the visual model to match the farm's steering direction.
     const fit=kind==='cow'?2.20:(kind==='horse'?.96:1.10);
     cloned.scale.setScalar(fit);
-    cloned.rotation.y=Math.PI;
+    cloned.rotation.y=kind==='horse'?0:Math.PI;
     cloned.traverse(o=>{
       if(!o.isMesh)return;
       o.castShadow=false;o.receiveShadow=true;
@@ -5043,5 +5043,5 @@ giy();
 /* ilk kareler çizilince yükleme ekranını kaldır */
 requestAnimationFrame(()=>requestAnimationFrame(()=>{const e=document.getElementById('yukleniyor');if(e)e.remove();}));
 </script>
-</body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>\n<script src="./models/western-model-integration.js"></script>\n</body>
 </html>
