@@ -231,7 +231,12 @@
       for (const rein of ipler) keepVisible.add(rein);
     }
     for (const child of [...at.children]) {
-      if (!keepVisible.has(child)) child.visible = false;
+      if (keepVisible.has(child)) {
+        // Keep reins and rider hands at their original screen-space height.
+        child.position.y += 1.47;
+      } else {
+        child.visible = false;
+      }
     }
 
     at.position.set(0, -2.62, -0.15);
