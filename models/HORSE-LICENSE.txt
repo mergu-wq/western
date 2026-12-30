@@ -1,9 +1,0 @@
-Horse — Quaternius
-Collection: Ultimate Animated Animal Pack
-Model listing: https://poly.pizza/m/qvTrSG9pZF
-Official collection: https://quaternius.com/packs/ultimateanimatedanimals.html
-
-License: CC0 1.0 Universal — Public Domain Dedication
-https://creativecommons.org/publicdomain/zero/1.0/
-
-This file is retained as a provenance note. The model is included in this repository under CC0 1.0.
