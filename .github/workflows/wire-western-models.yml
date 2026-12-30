@@ -1,0 +1,68 @@
+name: Wire Western models into game HTML
+
+on:
+  push:
+    paths:
+      - '.github/workflows/wire-western-models.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  patch-html:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Western
+        uses: actions/checkout@v4
+      - name: Connect the local horse GLB and Mixamo FBX loader
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("index.html")
+          html = path.read_text(encoding="utf-8")
+
+          old_url = "https://vinish-characters.pages.dev/premium-farm-animals-and-pets/bay-horse.glb"
+          new_url = "./models/horse_model/horse_game.glb"
+          if old_url in html:
+              html = html.replace(old_url, new_url, 1)
+          elif new_url not in html:
+              raise SystemExit("Expected horse model URL was not found; refusing to guess.")
+
+          start = html.index("function farmLoadAnimal(")
+          end = html.index("function bagliAt", start)
+          section = html[start:end]
+          old_rotation = "cloned.rotation.y=Math.PI;"
+          new_rotation = "cloned.rotation.y=kind==='horse'?0:Math.PI;"
+          if old_rotation in section:
+              section = section.replace(old_rotation, new_rotation, 1)
+              html = html[:start] + section + html[end:]
+          elif new_rotation not in section:
+              raise SystemExit("Expected farm animal orientation line was not found.")
+
+          if "western-model-integration.js" not in html:
+              tags = (
+                  '<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>\\n'
+                  '<script src="./models/western-model-integration.js"></script>\\n'
+              )
+              marker = "</body>"
+              if marker not in html:
+                  raise SystemExit("HTML body closing tag not found.")
+              html = html.replace(marker, tags + marker, 1)
+
+          path.write_text(html, encoding="utf-8")
+          print("index.html now loads the local horse GLB and the Joe/Erika FBX integration.")
+          PY
+      - name: Commit HTML integration
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "HTML already integrated."
+            exit 0
+          fi
+          git commit -m "Load original horse and Joe/Erika models in Western"
+          git push origin HEAD:main
