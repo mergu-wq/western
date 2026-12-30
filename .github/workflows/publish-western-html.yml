@@ -16,6 +16,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Validate integration JavaScript syntax
+        run: node --check models/western-model-integration.js
+
       - name: Update model integration script reference
         shell: bash
         run: |
